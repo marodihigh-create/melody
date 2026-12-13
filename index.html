@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="manifest" href="manifest.json">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<title>Melody Player</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- LIBRARY -->
+<div id="app">
+  <header class="top">
+    <button id="btnBack" class="ic" data-i="back" hidden></button>
+    <h1 id="title">Device files</h1>
+    <button id="btnSearch" class="ic" data-i="search"></button>
+    <button id="btnImport" class="ic" data-i="plus"></button>
+  </header>
+  <input id="search" type="search" placeholder="Search songs, artists, albums, playlists" hidden>
+  <nav id="chips"></nav>
+  <main id="view"></main>
+  <button id="fab" class="fab"><span data-i="shuf"></span>Shuffle all</button>
+  <div id="mini">
+    <div id="mArt" class="th"></div>
+    <div id="mText" class="mt">Nothing is playing</div>
+    <button id="mPlay" class="ic" data-i="play"></button>
+    <i id="mBar"></i>
+  </div>
+</div>
+
+<!-- FULL-SCREEN PLAYER -->
+<section id="player">
+  <div class="pscroll">
+    <div class="ptop">
+      <button id="pClose" class="ic" data-i="down"></button>
+      <span id="pFrom">Now playing</span>
+      <button id="pMenu" class="ic" data-i="dots"></button>
+    </div>
+    <div id="pArt" class="art"></div>
+    <div class="meta">
+      <div class="mtxt"><h2 id="pTitle">Nothing is playing</h2><p id="pArtist"></p></div>
+      <button id="pFav" class="ic" data-i="heart"></button>
+      <button id="pAdd" class="ic" data-i="plus"></button>
+    </div>
+    <input id="seek" type="range" min="0" max="1000" value="0">
+    <div class="times"><span id="tCur">0:00</span><span id="tTot">0:00</span></div>
+    <div class="ctrl">
+      <button id="bShuf" class="ic" data-i="shuf"></button>
+      <button id="bPrev" class="ic" data-i="prev"></button>
+      <button id="bPlay" class="big" data-i="play"></button>
+      <button id="bNext" class="ic" data-i="next"></button>
+      <button id="bRep" class="ic" data-i="rep"></button>
+    </div>
+    <div class="vol"><span data-i="vol"></span><input id="vol" type="range" min="0" max="100" value="100"></div>
+    <div class="grab"></div>
+    <div class="qhead">
+      <div><small>Playing from</small><b id="qName">Queue</b></div>
+      <button id="qShuf" class="pill">Shuffle</button>
+      <button id="qClear" class="pill">Clear</button>
+    </div>
+    <div id="qList"></div>
+  </div>
+</section>
+
+<div id="sheetBg"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<div id="loading" hidden><div class="spin"></div></div>
+
+<input id="fileIn" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple hidden>
+<input id="dirIn" type="file" webkitdirectory multiple hidden>
+<audio id="audio" preload="metadata"></audio>
+<script src="app.js"></script>
+</body>
+</html>
