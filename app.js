@@ -126,7 +126,6 @@ audio.addEventListener('timeupdate', () => {
 });
 $('#seek').addEventListener('input', e => { seeking = true; const p = e.target.value / 1000; e.target.style.setProperty('--p', p * 100 + '%'); $('#tCur').textContent = fmt(p * (audio.duration || 0)); });
 $('#seek').addEventListener('change', e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; seeking = false; });
-$('#vol').addEventListener('input', e => { audio.volume = P.vol = e.target.value / 100; e.target.style.setProperty('--p', e.target.value + '%'); save(); });
 
 /* ---------- Player UI ---------- */
 function thumb(s) { return s && s.artUrl ? `<img src="${s.artUrl}" alt="">` : ic('note'); }
@@ -152,12 +151,12 @@ function renderQueue() {
   const el = $('#qList');
   if (!queue.length) { el.innerHTML = '<div class="empty">Queue is empty</div>'; return; }
   el.innerHTML = queue.map((id, i) => { const s = S.get(id); return s ? `<div class="row qrow ${i === qi ? 'cur' : ''}" data-q="${i}"><div class="th">${thumb(s)}</div>
-    <div class="rt"><b>${esc(s.title)}</b><span>${esc(s.artist)} • ${fmt(s.dur)}</span></div><button class="ic x" data-rm="${i}">${ic('x')}</button></div>` : ''; }).join('');
+    <div class="rt"><b>${esc(s.title)}</b><span>${esc(s.artist)} • ${fmt(s.dur)}</span></div><button class="ic x" data-qd="${s.id}">${ic('dots')}</button></div>` : ''; }).join('');
 }
 $('#qList').addEventListener('click', e => {
-  const rm = e.target.closest('[data-rm]'), q = e.target.closest('[data-q]');
-  if (rm) { const i = +rm.dataset.rm; queue.splice(i, 1); if (i < qi) qi--; else if (i === qi) { if (qi >= queue.length) qi = queue.length - 1; if (qi >= 0) load(true); else { audio.pause(); audio.removeAttribute('src'); updateUI(); } } renderQueue(); }
-  else if (q) { qi = +q.dataset.q; load(true); }
+  const qd = e.target.closest('[data-qd]'); if (qd) return songMenu(qd.dataset.qd);
+  const q = e.target.closest('[data-q]');
+  if (q) { qi = +q.dataset.q; load(true); }
 });
 $('#qClear').onclick = () => { queue = []; qi = -1; audio.pause(); audio.removeAttribute('src'); renderQueue(); updateUI(); toast('Queue cleared'); };
 $('#qShuf').onclick = () => { if (queue.length < 3) return; const c = queue[qi], rest = queue.filter((_, i) => i !== qi);
@@ -204,7 +203,7 @@ function songMenu(id, plId) {
 function playlistMenu(p) {
   sheet(p.name, [['Rename', () => { const n = (prompt('New name', p.name) || '').trim(); if (n) { p.name = n; save(); render(); } }],
     ['Delete playlist', () => { if (confirm('Delete "' + p.name + '"?')) { P.playlists = P.playlists.filter(x => x !== p); save(); detail = null; render(); } }]]);
-}/* ---------- Library views ---------- */
+     }/* ---------- Library views ---------- */
 const TABS = [['songs', 'Device files'], ['playlists', 'Playlists'], ['albums', 'Albums'], ['artists', 'Artists'], ['recent', 'Recent'], ['fav', 'Favorites']];
 let tab = 'songs', detail = null, ctx = [], ctxLabel = 'Songs', ctxPl = null, query = '';
 const rowHtml = s => `<div class="row" data-id="${s.id}"><div class="th">${thumb(s)}</div><div class="rt"><b>${esc(s.title)}</b><span>${esc(s.artist)} • ${fmt(s.dur)}</span></div><button class="ic" data-dots="${s.id}">${ic('dots')}</button></div>`;
@@ -269,9 +268,22 @@ $('#btnImport').onclick = openImport;
 $('#fileIn').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
 $('#dirIn').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
 
+/* ---------- Vertical volume slider (drives the same audio element) ---------- */
+function setVol(v) {
+  v = Math.max(0, Math.min(1, v)); audio.volume = P.vol = v;
+  $('#vFill').style.height = v * 100 + '%'; $('#vol').value = v * 100; save();
+}
+const vBox = $('#vBox'), vTrack = $('#vTrack');
+function vFrom(e) { const r = vTrack.getBoundingClientRect(); setVol(1 - (e.clientY - r.top) / r.height); }
+vBox.addEventListener('pointerdown', e => { e.preventDefault(); vBox.setPointerCapture(e.pointerId); vBox.classList.add('act'); vFrom(e); });
+vBox.addEventListener('pointermove', e => { if (vBox.classList.contains('act')) vFrom(e); });
+['pointerup', 'pointercancel'].forEach(t => vBox.addEventListener(t, () => vBox.classList.remove('act')));
+document.addEventListener('contextmenu', e => e.preventDefault());
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+
 /* ---------- Init ---------- */
 (async function init() {
-  paint(); audio.volume = P.vol; $('#vol').value = P.vol * 100; $('#vol').style.setProperty('--p', P.vol * 100 + '%');
+  paint(); setVol(P.vol);
   try { (await dbx('readonly', s => s.getAll())).forEach(hydrate); } catch (e) { toast('Storage unavailable: files will not persist'); }
   render(); renderQueue(); updateUI();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
